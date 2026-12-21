@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MSX GFX Converter (ZX0 / N'gine)</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script defer src="js/palette.js"></script>
+    <script defer src="js/zx0.js"></script>
+    <script defer src="js/converter.js"></script>
+    <script defer src="js/app.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-brand">
+            <h1>MSX GFX Converter</h1>
+            <span class="badge">SCREEN 2 &amp; Sprites &middot; ZX0 / N'gine</span>
+        </div>
+        <div class="topbar-actions">
+            <label class="btn btn-secondary" for="fileInput">Load Image (PNG/BMP)</label>
+            <input id="fileInput" type="file" accept="image/png,image/bmp,image/gif,image/webp" hidden>
+            <label class="btn btn-secondary" for="asmImportInput">Import .ASM (ZX0/Raw)</label>
+            <input id="asmImportInput" type="file" accept=".asm,.txt" hidden>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <aside class="panel controls-panel">
+            <section class="control-group">
+                <h2>Source &amp; Target</h2>
+                <div id="dropZone" class="drop-zone">
+                    <p>Drop PNG/BMP or .ASM file here</p>
+                    <span id="fileNameLabel" class="muted">No file loaded</span>
+                </div>
+
+                <label class="field">
+                    <span>Conversion Mode</span>
+                    <select id="assetType">
+                        <option value="bg_scr2">Background (SCREEN 2 - 256x192)</option>
+                        <option value="spr_16x16">Sprites (16x16 - TL/BL/TR/BR)</option>
+                        <option value="spr_8x8">Sprites (8x8)</option>
+                    </select>
+                </label>
+
+                <label class="field">
+                    <span>Preview VDP Palette</span>
+                    <select id="palettePreset">
+                        <option value="msx1" selected>MSX1 (TMS9918A / TMS9929A)</option>
+                        <option value="msx2">MSX2 (V9938 Default)</option>
+                    </select>
+                </label>
+
+                <label class="field">
+                    <span>ASM Label Prefix</span>
+                    <input id="labelPrefix" type="text" value="ASSET" spellcheck="false">
+                </label>
+            </section>
+
+            <section id="bgControls" class="control-group">
+                <h2>SCREEN 2 Options</h2>
+                <label class="checkbox-field">
+                    <input id="chkDedupTiles" type="checkbox" checked>
+                    <span>Deduplicate identical 8x8 tiles per bank</span>
+                </label>
+                <label class="checkbox-field">
+                    <input id="chkClashOverlay" type="checkbox" checked>
+                    <span>Highlight 8x1 attribute clash</span>
+                </label>
+                <p id="clashSummary" class="info-pill">Clash rows: 0</p>
+            </section>
+
+            <section id="spriteControls" class="control-group hidden">
+                <h2>Sprite Options</h2>
+                <label class="field">
+                    <span>Sheet Layout</span>
+                    <select id="spriteLayout">
+                        <option value="vertical">Vertical Strip (16 x 16*N)</option>
+                        <option value="horizontal">Horizontal Strip (16*N x 16)</option>
+                        <option value="grid">Grid (Left-to-Right, Top-to-Bottom)</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Transparency Source</span>
+                    <select id="spriteTransMode">
+                        <option value="auto">Alpha &lt; 128 or Background Color</option>
+                        <option value="alpha">Alpha Channel Only (&lt; 128)</option>
+                        <option value="black">MSX Color 1 (Black #000000)</option>
+                        <option value="magenta">Magenta (#FF00FF)</option>
+                    </select>
+                </label>
+            </section>
+
+            <section class="control-group">
+                <h2>Preview Zoom</h2>
+                <div class="zoom-bar">
+                    <button type="button" class="btn btn-small zoom-btn active" data-zoom="1">1x</button>
+                    <button type="button" class="btn btn-small zoom-btn" data-zoom="2">2x</button>
+                    <button type="button" class="btn btn-small zoom-btn" data-zoom="3">3x</button>
+                </div>
+            </section>
+
+            <section class="control-group">
+                <h2>Size &amp; Verification</h2>
+                <div id="statsPanel" class="stats-grid">
+                    <div class="stat-row"><span>Uncompressed:</span><strong id="statRaw">-</strong></div>
+                    <div class="stat-row"><span>Source ASM:</span><strong id="statSourceAsm">-</strong></div>
+                    <div class="stat-row"><span>ZX0 Output:</span><strong id="statZx0">-</strong></div>
+                    <div class="stat-row"><span>Savings vs Raw:</span><strong id="statSavings">-</strong></div>
+                    <div class="stat-row"><span>Round-trip Check:</span><strong id="statVerify">-</strong></div>
+                </div>
+            </section>
+        </aside>
+
+        <section class="panel preview-panel">
+            <div class="canvas-grid">
+                <div class="canvas-card">
+                    <div class="card-header">
+                        <h3>Source Image</h3>
+                        <span id="sourceDims" class="muted">-</span>
+                    </div>
+                    <div class="canvas-scroll">
+                        <canvas id="canvasSource" width="256" height="192"></canvas>
+                    </div>
+                </div>
+
+                <div class="canvas-card">
+                    <div class="card-header">
+                        <h3>MSX Output Preview</h3>
+                        <div class="card-actions">
+                            <button id="btnDownloadPng" type="button" class="btn btn-small btn-secondary" disabled>Export PNG</button>
+                        </div>
+                    </div>
+                    <div class="canvas-scroll">
+                        <div class="preview-stack">
+                            <canvas id="canvasPreview" width="256" height="192"></canvas>
+                            <canvas id="canvasOverlay" width="256" height="192"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="asm-card">
+                <div class="card-header">
+                    <h3>Generated ASM (asMSX)</h3>
+                    <div class="card-actions">
+                        <button id="btnCopyAsm" type="button" class="btn btn-small btn-primary" disabled>Copy ASM</button>
+                        <button id="btnDownloadAsm" type="button" class="btn btn-small btn-secondary" disabled>Download .ASM</button>
+                    </div>
+                </div>
+                <textarea id="asmOutput" readonly spellcheck="false" placeholder="Load an image or .ASM file to generate output..."></textarea>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

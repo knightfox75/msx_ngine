@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N'gine for MSX v1.0.0 — Z80 Assembly Library &amp; Manual</title>
+    <meta name="description" content="Official technical manual and API reference for N'gine for MSX (Z80 Assembly v1.0.0) with asMSX 1.2+, ZX0 compression, VSYNC hooks, sprites, and MSX GFX Converter pipeline.">
+    <meta name="theme-color" content="#070b14">
+    <link rel="canonical" href="https://msx-ngine.nightfoxandco.com/">
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="images/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="NightFox &amp; Co">
+    <meta property="og:url" content="https://msx-ngine.nightfoxandco.com/">
+    <meta property="og:title" content="N'gine for MSX v1.0.0 — Z80 Assembly Library &amp; Manual">
+    <meta property="og:description" content="Low-level Z80 runtime library and technical manual for MSX homebrew (asMSX 1.2+, ZX0, H.TIMI VSYNC, Sprites, HID, and MSX GFX Converter).">
+    <meta property="og:image" content="https://msx-ngine.nightfoxandco.com/images/og_image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="N'gine for MSX v1.0.0 — Z80 Assembly Library &amp; Manual">
+    <meta name="twitter:description" content="Low-level Z80 runtime library and technical manual for MSX homebrew (asMSX 1.2+, ZX0, H.TIMI VSYNC, Sprites, HID, and MSX GFX Converter).">
+    <meta name="twitter:image" content="https://msx-ngine.nightfoxandco.com/images/og_image.png">
+    <link rel="stylesheet" href="css/style.css">
+    <script defer src="js/i18n.js"></script>
+    <script defer src="js/api-data.js"></script>
+    <script defer src="js/scripts.js"></script>
+</head>
+<body>
+    <!-- Top Fixed Navigation Bar -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#overview" class="brand">
+                <span class="brand-mark" aria-hidden="true">N'</span>
+                <span class="brand-text">
+                    <strong>N'GINE FOR MSX</strong>
+                    <span class="version-badge">v1.0.0</span>
+                </span>
+            </a>
+
+            <nav id="mainNav" class="main-nav" aria-label="Primary">
+                <a href="#quick-start" data-i18n="nav.quickStart">Quick Start</a>
+                <a href="#asset-pipeline" data-i18n="nav.assetPipeline">GFX Converter</a>
+                <a href="#api-reference" data-i18n="nav.api">API Reference</a>
+                <a href="#hid-reference" data-i18n="nav.hid">HID Matrix</a>
+                <a href="#hardware-notes" data-i18n="nav.hardware">Hardware Notes</a>
+            </nav>
+
+            <div class="header-actions">
+                <div class="lang-switch" role="group" aria-label="Language switcher">
+                    <button type="button" class="lang-btn active" data-lang="en">EN</button>
+                    <button type="button" class="lang-btn" data-lang="es">ES</button>
+                </div>
+                <a href="https://github.com/knightfox75/msx_ngine" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">GitHub</a>
+                <button id="mobileMenuBtn" type="button" class="mobile-menu-btn" aria-label="Toggle navigation" aria-expanded="false" aria-controls="mainNav">
+                    <span></span><span></span><span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- Hero & Interactive Architecture Viewer -->
+        <section id="overview" class="hero-section">
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <div class="badge-row">
+                        <span class="pill pill-accent">RELEASE v1.0.0</span>
+                        <span class="pill">Z80 ASM</span>
+                        <span class="pill">asMSX 1.2+</span>
+                        <span class="pill pill-ok">MIT LICENSE</span>
+                    </div>
+
+                    <h1 data-i18n="hero.title">Low-level Z80 runtime library for MSX homebrew.</h1>
+                    <p class="hero-lead" data-i18n="hero.lead">
+                        N'gine for MSX provides deterministic VSYNC synchronization, atomic row-based keyboard scanning, PSG/joystick I/O, hardware sprite shadow management, ZX0 asset decompression, and clean multi-target builds (.ROM, .BIN, .CAS/.WAV).
+                    </p>
+
+                    <div class="hero-cta">
+                        <a href="#api-reference" class="btn btn-primary" data-i18n="hero.ctaApi">Explore API Reference &darr;</a>
+                        <a href="#quick-start" class="btn btn-secondary" data-i18n="hero.ctaQuick">Quick Start</a>
+                        <a href="https://github.com/knightfox75/msx_ngine" target="_blank" rel="noopener noreferrer" class="btn btn-outline" data-i18n="hero.ctaGithub">Repository</a>
+                    </div>
+
+                    <div class="specs-strip">
+                        <div class="spec-item">
+                            <span class="spec-label" data-i18n="hero.specCompatLabel">Compatibility</span>
+                            <strong class="spec-value">MSX / 2 / 2+ / turbo R</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label" data-i18n="hero.specRamLabel">RAM Footprint</span>
+                            <strong class="spec-value">2293 B ($C000&ndash;$C8F4)</strong>
+                        </div>
+                        <div class="spec-item">
+                            <span class="spec-label" data-i18n="hero.specTargetsLabel">Build Targets</span>
+                            <strong class="spec-value">.ROM &middot; .BIN &middot; .CAS / .WAV</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Interactive Memory & VRAM Architecture Panel -->
+                <div class="arch-viewer" aria-label="Interactive Memory Map">
+                    <div class="viewer-header">
+                        <div class="viewer-title-group">
+                            <span class="dot red"></span>
+                            <span class="dot amber"></span>
+                            <span class="dot green"></span>
+                            <span class="viewer-caption" data-i18n="viewer.title">Memory &amp; VRAM Architecture</span>
+                        </div>
+                        <div class="viewer-tabs" role="tablist">
+                            <button type="button" class="viewer-tab active" role="tab" aria-selected="true" data-mem-tab="rom">ROM 32KB</button>
+                            <button type="button" class="viewer-tab" role="tab" aria-selected="false" data-mem-tab="bin">BIN / CAS</button>
+                            <button type="button" class="viewer-tab" role="tab" aria-selected="false" data-mem-tab="vram">VRAM SCR2</button>
+                        </div>
+                    </div>
+
+                    <div class="viewer-body">
+                        <!-- Tab: 32KB ROM -->
+                        <div id="memTab-rom" class="mem-panel active" role="tabpanel">
+                            <div class="mem-block bios">
+                                <span class="mem-addr">$0000&ndash;$3FFF</span>
+                                <div class="mem-info">
+                                    <strong>Page 0: MSX BIOS / Main-ROM</strong>
+                                    <span data-i18n="viewer.rom.p0">System calls (.BIOS), VDP/PSG/Slot routines</span>
+                                </div>
+                            </div>
+                            <div class="mem-block code">
+                                <span class="mem-addr">$4000&ndash;$7FFF</span>
+                                <div class="mem-info">
+                                    <strong>Page 1: ROM Header + ngn_boot.asm</strong>
+                                    <span data-i18n="viewer.rom.p1">16B MSX header + 12B signature + H.STKE slot/stack bootstrap</span>
+                                </div>
+                            </div>
+                            <div class="mem-block code-alt">
+                                <span class="mem-addr">$8000&ndash;$BFFF</span>
+                                <div class="mem-info">
+                                    <strong>Page 2: Mapped Cartridge ROM</strong>
+                                    <span data-i18n="viewer.rom.p2">Mapped via ENASLT in PROGRAM_POST_BOOT (user code &amp; ZX0 data)</span>
+                                </div>
+                            </div>
+                            <div class="mem-block ram">
+                                <span class="mem-addr">$C000&ndash;$C8F4</span>
+                                <div class="mem-info">
+                                    <strong>Page 3: ngn_vars.asm (2293 bytes)</strong>
+                                    <span data-i18n="viewer.rom.p3vars">HID arrays, 32-sprite shadow, H.TIMI backup &amp; 2KB NGN_RAM_BUFFER</span>
+                                </div>
+                            </div>
+                            <div class="mem-block stack">
+                                <span class="mem-addr">$C8F5&ndash;HIMEM</span>
+                                <div class="mem-info">
+                                    <strong>Page 3: User Variables &amp; Stack</strong>
+                                    <span data-i18n="viewer.rom.p3free">SP relocated to HIMEM ($FC4A); safely below Disk-ROM work area</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab: BASIC BIN / CAS -->
+                        <div id="memTab-bin" class="mem-panel" role="tabpanel" hidden>
+                            <div class="mem-block bios">
+                                <span class="mem-addr">$0000&ndash;$3FFF</span>
+                                <div class="mem-info">
+                                    <strong>Page 0: MSX BIOS / Main-ROM</strong>
+                                    <span data-i18n="viewer.bin.p0">BIOS routines &amp; BASIC interpreter</span>
+                                </div>
+                            </div>
+                            <div class="mem-block muted-block">
+                                <span class="mem-addr">$4000&ndash;$7FFF</span>
+                                <div class="mem-info">
+                                    <strong>Page 1: BASIC / Disk-ROM</strong>
+                                    <span data-i18n="viewer.bin.p1">Untouched system slots</span>
+                                </div>
+                            </div>
+                            <div class="mem-block code">
+                                <span class="mem-addr">$8000&ndash;$BFFF</span>
+                                <div class="mem-info">
+                                    <strong>Page 2: BLOAD Program (.BIN / .CAS)</strong>
+                                    <span data-i18n="viewer.bin.p2">ngn_boot.asm, application code, N'gine runtime &amp; assets</span>
+                                </div>
+                            </div>
+                            <div class="mem-block ram">
+                                <span class="mem-addr">$C000&ndash;$C8F4</span>
+                                <div class="mem-info">
+                                    <strong>Page 3: ngn_vars.asm (2293 bytes)</strong>
+                                    <span data-i18n="viewer.bin.p3vars">Unified .ORG $C000 keeps variables clear of Disk-ROM HIMEM</span>
+                                </div>
+                            </div>
+                            <div class="mem-block stack">
+                                <span class="mem-addr">$C8F5&ndash;HIMEM</span>
+                                <div class="mem-info">
+                                    <strong>Page 3: User Variables &amp; BASIC Stack</strong>
+                                    <span data-i18n="viewer.bin.p3free">Relocatable to $E380 in formats/f_binary.asm if Disk-ROM is absent</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab: VRAM SCREEN 2 -->
+                        <div id="memTab-vram" class="mem-panel" role="tabpanel" hidden>
+                            <div class="mem-block vram-chr">
+                                <span class="mem-addr">$0000&ndash;$17FF</span>
+                                <div class="mem-info">
+                                    <strong>NGN_CHRTBL (6144 bytes)</strong>
+                                    <span data-i18n="viewer.vram.chr">3 Pattern Generator banks (2048 bytes each)</span>
+                                </div>
+                            </div>
+                            <div class="mem-block vram-nam">
+                                <span class="mem-addr">$1800&ndash;$1AFF</span>
+                                <div class="mem-info">
+                                    <strong>NGN_NAMTBL (768 bytes)</strong>
+                                    <span data-i18n="viewer.vram.nam">3 Name Table banks (32x8 tile indices = 256 bytes each)</span>
+                                </div>
+                            </div>
+                            <div class="mem-block vram-spr">
+                                <span class="mem-addr">$1B00&ndash;$1B7F</span>
+                                <div class="mem-info">
+                                    <strong>NGN_SPRATR (128 bytes)</strong>
+                                    <span data-i18n="viewer.vram.atr">32 hardware sprite attributes (Y, X, Pattern, Color/EC)</span>
+                                </div>
+                            </div>
+                            <div class="mem-block vram-clr">
+                                <span class="mem-addr">$2000&ndash;$37FF</span>
+                                <div class="mem-info">
+                                    <strong>NGN_CLRTBL (6144 bytes)</strong>
+                                    <span data-i18n="viewer.vram.clr">3 Color Table banks (2048 bytes each, FG/BG nibbles)</span>
+                                </div>
+                            </div>
+                            <div class="mem-block vram-spr">
+                                <span class="mem-addr">$3800&ndash;$3FFF</span>
+                                <div class="mem-info">
+                                    <strong>NGN_SPRTBL (2048 bytes)</strong>
+                                    <span data-i18n="viewer.vram.tbl">256 x 8x8 patterns or 64 x 16x16 patterns (TL/BL/TR/BR)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Start & Build Targets -->
+        <section id="quick-start" class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker" data-i18n="quick.kicker">PROJECT SETUP</span>
+                    <h2 data-i18n="quick.title">Quick Start &amp; Build Targets</h2>
+                    <p data-i18n="quick.subtitle">Modular layout designed for asMSX 1.2 or higher with unified Page 3 RAM allocation across cartridge and BASIC targets.</p>
+                </div>
+
+                <div class="two-col-grid">
+                    <article class="card">
+                        <div class="card-top">
+                            <span class="badge-tag">STRUCTURE</span>
+                            <h3 data-i18n="quick.treeTitle">Project Directory Layout</h3>
+                        </div>
+                        <pre class="code-plain"><code>msx_ngine_template.asm   ; Root entry &amp; target selector
+├── formats/
+│   ├── f_rom.asm        ; 32KB ROM cartridge (.ROM)
+│   ├── f_binary.asm     ; BASIC binary (.BIN)
+│   └── f_cas.asm        ; Cassette image &amp; audio (.CAS / .WAV)
+├── ngn/
+│   ├── ngn_consts.asm   ; VDP, BIOS RAM, Ports, HID constants
+│   ├── ngn_vars.asm     ; 2293-byte RAM block (.ORG $C000)
+│   ├── ngn_boot.asm     ; Page 1 ROM H.STKE slot/stack bootstrap
+│   ├── ngn.asm          ; Master runtime module aggregator
+│   └── ngn_*.asm        ; zx0, system, math, screen, psg, kbd, bg, sprite, text, start
+├── prog/
+│   └── main.asm         ; User application (FUNCTION_MAIN / EXIT)
+└── data/
+    └── text.asm         ; Null-terminated strings &amp; GFX assets</code></pre>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-top">
+                            <span class="badge-tag">BUILD</span>
+                            <h3 data-i18n="quick.buildTitle">Target Selection &amp; Compilation</h3>
+                        </div>
+                        <p data-i18n="quick.buildDesc">
+                            Uncomment exactly one target file inside <code>msx_ngine_template.asm</code> and assemble with <code>asmsx</code>. Ensure <code>ngn_consts.asm</code> and <code>ngn_boot.asm</code> remain above user code so ROM bootstrap code always lands in Page 1 (<code>$4000&ndash;$7FFF</code>).
+                        </p>
+                        <div class="code-box">
+                            <div class="code-box-head">
+                                <span>asmsx CLI &amp; Target Switch</span>
+                                <button type="button" class="copy-btn" data-copy-target="codeQuickBuild">Copy</button>
+                            </div>
+                            <pre id="codeQuickBuild" class="code-asm"><code>; Inside msx_ngine_template.asm (select ONE):
+;.INCLUDE "formats/f_binary.asm"
+.INCLUDE "formats/f_rom.asm"
+;.INCLUDE "formats/f_cas.asm"
+
+; Compile from project root:
+; asmsx msx_ngine_template.asm output.rom</code></pre>
+                        </div>
+
+                        <div class="info-callout">
+                            <strong data-i18n="quick.orgTitle">Unified .ORG $C000 Strategy</strong>
+                            <p data-i18n="quick.orgDesc">
+                                All format files default to <code>.ORG $C000</code> (<code>$C000&ndash;$C8F4</code>), keeping variables safely below <code>HIMEM</code> even when a Disk-ROM pushes <code>HIMEM</code> down to <code>$Dxxx&ndash;$E2xx</code>. Tape-only projects that need low Page 3 can relocate <code>.ORG</code> in <code>formats/*.asm</code>.
+                            </p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- Asset Pipeline: MSX GFX Converter -->
+        <section id="asset-pipeline" class="section section-alt">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker" data-i18n="gfx.kicker">ASSET PIPELINE</span>
+                    <h2 data-i18n="gfx.title">MSX GFX Converter (ZX0 / N'gine)</h2>
+                    <p data-i18n="gfx.subtitle">Companion browser tool tailored to generate bit-exact ZX0 streams compatible with NGN_BACKGROUND_CREATE_ZX0 and NGN_SPRITE_LOAD_DATA_ZX0.</p>
+                </div>
+
+                <div class="three-col-grid">
+                    <article class="card">
+                        <div class="card-top">
+                            <span class="badge-tag tag-cyan">SCREEN 2</span>
+                            <h3 data-i18n="gfx.bgTitle">Backgrounds (256&times;192)</h3>
+                        </div>
+                        <p data-i18n="gfx.bgDesc">
+                            Splits the 256&times;192 frame into 3 banks (8&times;32 tiles each), quantizes every 8&times;1 pixel sliver to 2 colors with real-time clash highlighting, deduplicates identical tiles per bank, and emits 9 sequential ZX0 streams: <code>CHR_0..2</code>, <code>CLR_0..2</code>, and <code>NAM_0..2</code>.
+                        </p>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-top">
+                            <span class="badge-tag tag-amber">SPRITES</span>
+                            <h3 data-i18n="gfx.sprTitle">8&times;8 &amp; 16&times;16 Quadrants</h3>
+                        </div>
+                        <p data-i18n="gfx.sprDesc">
+                            Extracts frames from vertical strips, horizontal strips, or grids with selectable transparency (Alpha, Black, Magenta, or Corner Auto). 16&times;16 sprites are automatically packed in MSX VDP quadrant order (<strong>TL &rarr; BL &rarr; TR &rarr; BR</strong>, 32 bytes/frame) and compressed with ZX0.
+                        </p>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-top">
+                            <span class="badge-tag tag-green">VERIFIED</span>
+                            <h3 data-i18n="gfx.bmpTitle">Indexed BMP &amp; ZX0 Check</h3>
+                        </div>
+                        <p data-i18n="gfx.bmpDesc">
+                            Supports uncompressed 4bpp/8bpp indexed BMP files (auto-detecting both standard MSX <code>1&ndash;15</code> and NightFox Photoshop <code>0&ndash;14 &rarr; 1&ndash;15</code> palettes), re-imports modern ZX0/Raw <code>.ASM</code> assets, and verifies every output stream bit-for-bit against a <code>dzx0_standard.asm</code> simulator.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="card pipeline-example">
+                    <div class="code-box">
+                        <div class="code-box-head">
+                            <span data-i18n="gfx.exampleLabel">Loading MSX GFX Converter Output in Z80</span>
+                            <button type="button" class="copy-btn" data-copy-target="codeGfxExample">Copy</button>
+                        </div>
+                        <pre id="codeGfxExample" class="code-asm"><code>; Switch to SCREEN 2 and 16x16 sprites
+ld bc, $0F01                            ; White foreground, black background
+ld de, $0100                            ; Black border
+call NGN_SCREEN_SET_MODE_2
+call NGN_SPRITE_MODE_16x16
+
+; Load 9-stream SCREEN 2 background exported as LEVEL1_IMAGE
+ld hl, LEVEL1_IMAGE
+call NGN_BACKGROUND_CREATE_ZX0
+
+; Load 16x16 sprite sheet exported as PLAYER_SPRITE starting at slot 0
+ld hl, PLAYER_SPRITE
+ld b, 0
+call NGN_SPRITE_LOAD_DATA_ZX0</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive API Reference -->
+        <section id="api-reference" class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker" data-i18n="api.kicker">REFERENCE MANUAL</span>
+                    <h2 data-i18n="api.title">API Reference by Module</h2>
+                    <p data-i18n="api.subtitle">Exact calling conventions, register inputs/outputs, clobbered registers, hardware notes, and copy-ready Z80 snippets for N'gine v1.0.0.</p>
+                </div>
+
+                <div class="api-toolbar">
+                    <div class="search-wrap">
+                        <input id="apiSearch" type="search" placeholder="Filter routines, registers, or keywords (press /)..." data-i18n-placeholder="api.searchPlaceholder" autocomplete="off" spellcheck="false">
+                        <button id="apiSearchClear" type="button" class="search-clear" aria-label="Clear search" hidden>&times;</button>
+                    </div>
+                    <span id="apiResultCount" class="result-count">0 routines</span>
+                </div>
+
+                <div id="apiFilterBar" class="filter-bar" role="tablist" aria-label="Module filter">
+                    <button type="button" class="filter-chip active" data-module="all" data-i18n="api.filterAll">All Modules</button>
+                    <button type="button" class="filter-chip" data-module="boot">Boot &amp; Start</button>
+                    <button type="button" class="filter-chip" data-module="system">System &amp; VSYNC</button>
+                    <button type="button" class="filter-chip" data-module="screen">Screen</button>
+                    <button type="button" class="filter-chip" data-module="text">Text &amp; BCD</button>
+                    <button type="button" class="filter-chip" data-module="keyboard">Keyboard</button>
+                    <button type="button" class="filter-chip" data-module="psg">PSG &amp; Joystick</button>
+                    <button type="button" class="filter-chip" data-module="background">Backgrounds</button>
+                    <button type="button" class="filter-chip" data-module="sprite">Sprites</button>
+                    <button type="button" class="filter-chip" data-module="math">Math</button>
+                    <button type="button" class="filter-chip" data-module="zx0">ZX0</button>
+                </div>
+
+                <div id="apiCatalog" class="api-grid"></div>
+
+                <div id="apiEmptyState" class="empty-state" hidden>
+                    <p data-i18n="api.empty">No routines match your current search filter.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- HID State Machine & Key Matrix Reference -->
+        <section id="hid-reference" class="section section-alt">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker" data-i18n="hid.kicker">INPUT SYSTEM</span>
+                    <h2 data-i18n="hid.title">HID State Machine &amp; Key Constants</h2>
+                    <p data-i18n="hid.subtitle">Both keyboard keys (NGN_KEY_*) and joystick directions/triggers (NGN_JOY*) share the same 4-bit edge-detection state machine.</p>
+                </div>
+
+                <div class="two-col-grid">
+                    <article class="card">
+                        <div class="card-top">
+                            <span class="badge-tag tag-cyan">4-BIT STATE</span>
+                            <h3 data-i18n="hid.stateTitle">Bitmask &amp; Constant Values</h3>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="tech-table">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="hid.colConstant">Constant</th>
+                                        <th data-i18n="hid.colBinary">Binary</th>
+                                        <th data-i18n="hid.colHex">Hex</th>
+                                        <th data-i18n="hid.colMeaning">State Meaning</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code>NGN_INPUT_IDLE</code></td>
+                                        <td><code>0000b</code></td>
+                                        <td><code>$00</code></td>
+                                        <td data-i18n="hid.stateIdle">Not pressed (idle)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>NGN_INPUT_PRESSED</code></td>
+                                        <td><code>1011b</code></td>
+                                        <td><code>$0B</code></td>
+                                        <td data-i18n="hid.statePressed">Newly pressed on this frame (LAST | PRESS | HELD)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>NGN_INPUT_HELD</code></td>
+                                        <td><code>1001b</code></td>
+                                        <td><code>$09</code></td>
+                                        <td data-i18n="hid.stateHeld">Held down from previous frame (LAST | HELD)</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code>NGN_INPUT_RELEASED</code></td>
+                                        <td><code>0100b</code></td>
+                                        <td><code>$04</code></td>
+                                        <td data-i18n="hid.stateReleased">Newly released on this frame (UP)</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="small-note" data-i18n="hid.masksNote">
+                            Individual bitmasks: <code>NGN_KEY_STATE_HELD</code> (1), <code>NGN_KEY_STATE_PRESS</code> (2), <code>NGN_KEY_STATE_UP</code> (4), <code>NGN_KEY_STATE_LAST</code> (8).
+                        </p>
+                    </article>
+
+                    <article class="card">
+                        <div class="card-top">
+                            <span class="badge-tag tag-green">USAGE</span>
+                            <h3 data-i18n="hid.usageTitle">Reading Edge &amp; Hold Events</h3>
+                        </div>
+                        <div class="code-box">
+                            <div class="code-box-head">
+                                <span>Keyboard &amp; Joystick Input Check</span>
+                                <button type="button" class="copy-btn" data-copy-target="codeHidUsage">Copy</button>
+                            </div>
+                            <pre id="codeHidUsage" class="code-asm"><code>call NGN_KEYBOARD_READ
+call NGN_PSG_READ_JOY1
+
+; Trigger jump only on initial press (edge)
+ld a, [NGN_KEY_SPACE]
+and NGN_KEY_STATE_PRESS
+jr nz, PLAYER_JUMP
+
+; Move continuously while held down
+ld a, [NGN_JOY1_RIGHT]
+and NGN_KEY_STATE_HELD
+jr nz, PLAYER_MOVE_RIGHT
+
+; Detect key release
+ld a, [NGN_KEY_ESC]
+and NGN_KEY_STATE_UP
+jr nz, PAUSE_MENU</code></pre>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Collapsible Full Matrix Reference -->
+                <div class="accordion-card">
+                    <button id="hidMatrixToggle" type="button" class="accordion-trigger" aria-expanded="false" aria-controls="hidMatrixBody">
+                        <span data-i18n="hid.matrixToggle">Show Complete Key &amp; Joystick Variable Map (89 Keys + 12 Joystick Inputs)</span>
+                        <span class="accordion-icon" aria-hidden="true">+</span>
+                    </button>
+                    <div id="hidMatrixBody" class="accordion-body" hidden>
+                        <div id="hidKeyRows" class="matrix-grid"></div>
+                        <div class="joy-block">
+                            <h4 data-i18n="hid.joyVarsTitle">Joystick Variables (ngn_vars.asm)</h4>
+                            <div id="hidJoyList" class="joy-grid"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hardware Notes & Complete Game Loop -->
+        <section id="hardware-notes" class="section">
+            <div class="container">
+                <div class="section-head">
+                    <span class="section-kicker" data-i18n="hw.kicker">HARDWARE &amp; BEST PRACTICES</span>
+                    <h2 data-i18n="hw.title">Architecture Guarantees &amp; Game Loop</h2>
+                    <p data-i18n="hw.subtitle">Design decisions built into N'gine v1.0.0 to prevent common MSX hardware pitfalls.</p>
+                </div>
+
+                <div class="four-col-grid">
+                    <article class="warn-card">
+                        <span class="warn-tag">VSYNC SAFETY</span>
+                        <h3 data-i18n="hw.vsyncTitle">H.TIMI vs H.KEYI</h3>
+                        <p data-i18n="hw.vsyncDesc">
+                            Reading VDP S#0 inside <code>H.KEYI</code> ($FD9A) clears the VSYNC flag and breaks <code>H.TIMI</code> / <code>JIFFY</code>. N'gine chains safely onto <code>H.TIMI</code> ($FD9F), preserving the prior 5-byte hook.
+                        </p>
+                    </article>
+
+                    <article class="warn-card">
+                        <span class="warn-tag">VRAM GUARD</span>
+                        <h3 data-i18n="hw.ldirvmTitle">LDIRVM BC=0 Protection</h3>
+                        <p data-i18n="hw.ldirvmDesc">
+                            BIOS <code>LDIRVM</code> treats <code>BC = 0</code> as 65,536 bytes. Both background and sprite ZX0 loaders explicitly skip <code>LDIRVM</code> when uncompressed size is zero.
+                        </p>
+                    </article>
+
+                    <article class="warn-card">
+                        <span class="warn-tag">PSG R7 SAFETY</span>
+                        <h3 data-i18n="hw.psgTitle">I/O Port Direction</h3>
+                        <p data-i18n="hw.psgDesc">
+                            PSG Register 7 must keep Bit 7 = <code>1</code> (Port B output) and Bit 6 = <code>0</code> (Port A input). <code>NGN_PSG_INIT</code> enforces <code>$B8</code> to prevent hardware short-circuits.
+                        </p>
+                    </article>
+
+                    <article class="warn-card">
+                        <span class="warn-tag">RAM &amp; STACK</span>
+                        <h3 data-i18n="hw.ramTitle">Page 3 &amp; ROM Boot</h3>
+                        <p data-i18n="hw.ramDesc">
+                            ROM startup uses <code>H.STKE</code> to relocate <code>SP</code> to <code>HIMEM</code> before mapping Page 2, keeping the stack away from <code>$C000&ndash;$C8F4</code> variables.
+                        </p>
+                    </article>
+                </div>
+
+                <article class="card game-loop-card">
+                    <div class="card-top">
+                        <span class="badge-tag tag-green">BLUEPRINT</span>
+                        <h3 data-i18n="hw.loopTitle">Recommended Main Game Loop (SCREEN 2 + 16&times;16 Sprites)</h3>
+                    </div>
+                    <div class="code-box">
+                        <div class="code-box-head">
+                            <span>prog/main.asm Skeleton</span>
+                            <button type="button" class="copy-btn" data-copy-target="codeGameLoop">Copy</button>
+                        </div>
+                        <pre id="codeGameLoop" class="code-asm"><code>FUNCTION_MAIN:
+    call NGN_START                      ; Init vars, H.TIMI VSYNC hook, PSG
+
+    ld bc, $0F01                        ; White FG, Black BG
+    ld de, $0100                        ; Black Border
+    call NGN_SCREEN_SET_MODE_2
+    call NGN_SPRITE_MODE_16x16          ; Must follow SET_MODE_2
+    call NGN_SPRITE_RESET
+
+    ld hl, LEVEL_BG_IMAGE
+    call NGN_BACKGROUND_CREATE_ZX0
+
+    ld hl, PLAYER_SPRITE
+    ld b, 0
+    call NGN_SPRITE_LOAD_DATA_ZX0
+
+    ld a, 0                             ; Sprite slot 0
+    ld b, 0                             ; Pattern 0
+    ld c, 15                            ; Color White
+    ld de, $7858                        ; X=120, Y=88
+    call NGN_SPRITE_CREATE
+
+@@GAME_LOOP:
+    call NGN_SYSTEM_WAIT_VSYNC          ; Wait cleanly for VBLANK
+    call NGN_SPRITE_UPDATE              ; Upload 128-byte SPRATR during VBLANK
+    call NGN_KEYBOARD_READ
+    call NGN_PSG_READ_JOY1
+
+    ; --- Update game logic &amp; sprite shadow RAM ---
+    ld a, 0
+    call NGN_SPRITE_GET_PTR             ; HL = NGN_SPRITE_00
+    ; ... modify X/Y via NGN_SPRITE_POSITION ...
+
+    ld a, [NGN_KEY_ESC]
+    and NGN_KEY_STATE_PRESS
+    jr z, @@GAME_LOOP
+
+    call NGN_SYSTEM_VSYNC_HOOK_OFF
+    jp CHKRAM</code></pre>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div class="footer-brand">
+                <strong>N'gine for MSX v1.0.0</strong>
+                <span>&copy; 2027 Cesar Rincon &ldquo;NightFox&rdquo; &middot; NightFox &amp; Co</span>
+            </div>
+            <div class="footer-links">
+                <a href="https://nightfoxandco.com" target="_blank" rel="noopener noreferrer">nightfoxandco.com</a>
+                <a href="mailto:contact@nightfoxandco.com">contact@nightfoxandco.com</a>
+                <a href="https://github.com/knightfox75/msx_ngine" target="_blank" rel="noopener noreferrer">GitHub (MIT)</a>
+            </div>
+            <div class="footer-platforms">
+                <span>MSX &middot; MSX2 &middot; MSX2+ &middot; MSX turbo R</span>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
