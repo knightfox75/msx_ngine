@@ -1,0 +1,20 @@
+MSX Diagnostics (Z80 Assembly)
+Changelog
+
+
+2026-12-22 Version 1.0.1
+-------------------------
+
+Documentation & Comments:
+- ngn/ngn_psg.asm: Corrected the PSG R15 joystick selection comments in
+  NGN_PSG_READ_JOY1 and NGN_PSG_READ_JOY2 to accurately reflect the hardware
+  state written by $0F and $4F ("Pulse=0, Pins 6/7=high/idle" instead of
+  "Pins 6/7/8 = low").
+- ngn/ngn_system.asm: Documented the precondition in NGN_SYSTEM_VSYNC_HOOK_ON
+  requiring NGN_H_TIMI_ACTIVE = 0 on first call when used without NGN_START.
+
+Verification:
+- Confirmed via compiled ROM hex dump that asMSX .ROM emits the full 16-byte
+  MSX ROM header ($4000-$400F) with $4004-$400F zeroed, so the optional
+  12-byte ASCII signature in formats/f_rom.asm already sits safely at
+  $4010-$401B (no code change required).
