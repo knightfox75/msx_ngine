@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.0
+;   Version 1.0.2
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -155,7 +155,7 @@ NGN_PSG_READ_JOY1:
     out [NGN_PORT_PSG_ADDR], a
     in a, [NGN_PORT_PSG_READ]           ; Read current R15
     and $80                             ; Preserve Kana LED (Bit 7)
-    or $0F                              ; Select Joystick 1 (Bit 6 = 0, Pins 6/7/8 = low)
+    or $0F                              ; Select Joystick 1 (Bit 6 = 0, Pulse=0, Pins 6/7=high/idle)
     out [NGN_PORT_PSG_WRITE], a
 
     ld a, 14                            ; Select PSG R14 (I/O Port A)
@@ -198,7 +198,7 @@ NGN_PSG_READ_JOY2:
     out [NGN_PORT_PSG_ADDR], a
     in a, [NGN_PORT_PSG_READ]           ; Read current R15
     and $80                             ; Preserve Kana LED (Bit 7)
-    or $4F                              ; Select Joystick 2 (Bit 6 = 1, Pins 6/7/8 = low)
+    or $4F                              ; Select Joystick 2 (Bit 6 = 1, Pulse=0, Pins 6/7=high/idle)
     out [NGN_PORT_PSG_WRITE], a
 
     ld a, 14                            ; Select PSG R14 (I/O Port A)

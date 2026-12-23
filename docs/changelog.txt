@@ -2,8 +2,10 @@ MSX N'gine (Z80 Assembly)
 Changelog
 
 
-2026-12-22 Version 1.0.1
--------------------------
+
+--------------------------------------------------------------------------------
+Version 1.0.1 (2026-12-22)
+--------------------------------------------------------------------------------
 
 Documentation & Comments:
 - ngn/ngn_psg.asm: Corrected the PSG R15 joystick selection comments in
@@ -18,3 +20,29 @@ Verification:
   MSX ROM header ($4000-$400F) with $4004-$400F zeroed, so the optional
   12-byte ASCII signature in formats/f_rom.asm already sits safely at
   $4010-$401B (no code change required).
+ 
+  
+
+--------------------------------------------------------------------------------
+Version 1.0.2 (2026-12-23)
+--------------------------------------------------------------------------------
+
+FIXED:
+- ngn/ngn_start.asm (@@INIT_VARIABLES): Initialize all 32 sprite shadow slots
+  (NGN_SPRITE_00..NGN_SPRITE_31) with Y = $E0 (off-screen, below the 192-line
+  active display) instead of NGN_SPRITE_HIDDEN_Y ($D0), matching NGN_SPRITE_HIDE
+  behavior.
+
+  Rationale: On MSX1 (TMS9918A), Y = $D0 (208) acts as a hardware sprite
+  terminator that halts VDP sprite evaluation for all subsequent slots.
+  Previously, enabling any sprite slot N > 0 without first repositioning slots
+  0..N-1 caused the VDP to stop rendering at the first $D0.
+
+  Updated the @@INIT_VARIABLES header and inline comments to reflect Y = $E0.
+
+NOTES:
+- NGN_SPRITE_HIDDEN_Y ($D0) in ngn/ngn_consts.asm is intentionally preserved for
+  backward compatibility and hardware reference.
+- NGN_SPRITE_RESET (ngn/ngn_sprite.asm) remains unchanged: it calls BIOS CLRSPR,
+  which still writes $D0 into VRAM NGN_SPRATR and mirrors it back into the RAM
+  shadow buffer.

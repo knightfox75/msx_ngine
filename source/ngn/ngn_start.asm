@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.0
+;   Version 1.0.2
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -72,7 +72,7 @@ NGN_START:
 ; ------------------------------------------------------------------------------
 ; Purpose:
 ;   Clears keyboard/joystick state arrays, initializes all 32 sprite shadow
-;   slots in RAM to hidden (Y = NGN_SPRITE_HIDDEN_Y), clears VSYNC hook flags,
+;   slots in RAM to off-screen (Y = $E0), clears VSYNC hook flags,
 ;   and initializes NGN_RANDOM_SEED.
 ;
 ; Input:
@@ -98,12 +98,13 @@ NGN_START:
     ld [hl], NGN_INPUT_IDLE
     ldir
 
-    ; Initialize sprite shadow table in RAM (avoids BIOS CLRSPR no-op in SCREEN 0)
+    ; Initialize sprite shadow table in RAM (avoids BIOS CLRSPR no-op in SCREEN 0
+    ; and avoids the MSX1 Y=$D0 terminator side effect for subsequent slots)
     ld hl, NGN_SPRITE_00
     ld b, NGN_SPRITE_MAX_COUNT           ; 32 sprite slots
     xor a
     @@INIT_SPRITES:
-        ld [hl], NGN_SPRITE_HIDDEN_Y    ; +0: Y = $D0 (hidden)
+        ld [hl], $E0                    ; +0: Y = $E0 (off-screen, matches NGN_SPRITE_HIDE)
         inc hl
         ld [hl], a                      ; +1: X = 0
         inc hl

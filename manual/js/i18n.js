@@ -1,7 +1,7 @@
 /* *****************************************************************************
  *
  *  N'gine for MSX (Z80 Assembly) — Bilingual UI Dictionary (EN / ES)
- *  Version 1.0.0
+ *  Version 1.0.2
  *
  *  (C) 2027 Cesar Rincon "NightFox" | https://nightfoxandco.com
  *  Licensed under the MIT License
@@ -79,7 +79,7 @@
             api: {
                 kicker: "REFERENCE MANUAL",
                 title: "API Reference by Module",
-                subtitle: "Exact calling conventions, register inputs/outputs, clobbered registers, hardware notes, and copy-ready Z80 snippets for N'gine v1.0.0.",
+                subtitle: "Exact calling conventions, register inputs/outputs, clobbered registers, hardware notes, and copy-ready Z80 snippets for N'gine v1.0.2.",
                 searchPlaceholder: "Filter routines, registers, or keywords (press /)...",
                 filterAll: "All Modules",
                 empty: "No routines match your current search filter."
@@ -105,7 +105,7 @@
             hw: {
                 kicker: "HARDWARE & BEST PRACTICES",
                 title: "Architecture Guarantees & Game Loop",
-                subtitle: "Design decisions built into N'gine v1.0.0 to prevent common MSX hardware pitfalls.",
+                subtitle: "Design decisions built into N'gine v1.0.2 to prevent common MSX hardware pitfalls.",
                 vsyncTitle: "H.TIMI vs H.KEYI",
                 vsyncDesc: "Reading VDP S#0 inside <code>H.KEYI</code> ($FD9A) clears the VSYNC flag and breaks <code>H.TIMI</code> / <code>JIFFY</code>. N'gine chains safely onto <code>H.TIMI</code> ($FD9F), preserving the prior 5-byte hook.",
                 ldirvmTitle: "LDIRVM BC=0 Protection",
@@ -237,7 +237,7 @@
             hw: {
                 kicker: "HARDWARE Y BUENAS PRÁCTICAS",
                 title: "Garantías de Arquitectura y Game Loop",
-                subtitle: "Decisiones de diseño integradas en N'gine v1.0.0 para evitar fallos clásicos del hardware MSX.",
+                subtitle: "Decisiones de diseño integradas en N'gine v1.0.2 para evitar fallos clásicos del hardware MSX.",
                 vsyncTitle: "H.TIMI frente a H.KEYI",
                 vsyncDesc: "Leer S#0 del VDP dentro de <code>H.KEYI</code> ($FD9A) borra el flag de VSYNC y rompe <code>H.TIMI</code> / <code>JIFFY</code>. N'gine se encadena de forma segura en <code>H.TIMI</code> ($FD9F), preservando el hook anterior de 5 bytes.",
                 ldirvmTitle: "Protección BC=0 en LDIRVM",

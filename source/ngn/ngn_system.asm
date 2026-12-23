@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.0
+;   Version 1.0.2
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -70,6 +70,7 @@ NGN_WAIT_FOR_START_UP_INTERRUPTS:
 ;   AF, BC, DE, HL
 ;
 ; Notes:
+;   - Requires NGN_H_TIMI_ACTIVE = 0 on first call (initialized by NGN_START).
 ;   - Idempotent: safely returns if the hook is already active.
 ;   - Leaves interrupts enabled (EI).
 ; ------------------------------------------------------------------------------
