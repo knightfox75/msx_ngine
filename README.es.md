@@ -1,6 +1,6 @@
 # N'gine para MSX (Ensamblador Z80)
 
-**Versión 1.0.0** · **Licencia MIT** · **asMSX 1.2+**
+**Versión 1** · **Licencia MIT** · **asMSX 1.2+**
 
 > 🌐 [Read in English](README.md) · 📖 [Manual Online y Referencia de API](https://msx-ngine.nightfoxandco.com/)
 
