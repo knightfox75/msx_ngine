@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.2
+;   Version 1.0.3
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -40,6 +40,11 @@
 ;
 ; Notes:
 ;   - Each uncompressed bank MUST NOT exceed NGN_RAM_BUFFER_SIZE (2048 bytes).
+;     Standard forward ZX0 carries no length limit, so oversized streams can
+;     still overflow NGN_RAM_BUFFER during decompression; the post-decompression
+;     guard in @@DATA_TO_VRAM only prevents uploading out-of-bounds RAM to VRAM.
+;   - Uses direct OTIR transfers under DISSCR blanking (safe on TMS9918A/V9938
+;     in Z80 3.58 MHz mode).
 ;   - Overwrites the contents of NGN_RAM_BUFFER.
 ;   - Re-enables display (ENASCR) and interrupts (EI) upon return.
 ; ------------------------------------------------------------------------------
@@ -83,8 +88,8 @@ NGN_BACKGROUND_CREATE_ZX0:
 ; ------------------------------------------------------------------------------
 ; Purpose:
 ;   Decompresses one ZX0 block at HL into NGN_RAM_BUFFER and uploads it to
-;   VRAM address DE via BIOS LDIRVM. Guards against BC=0 (which BIOS LDIRVM
-;   would interpret as 65536 bytes).
+;   VRAM address DE using direct chunked OTIR writes under DISSCR blanking.
+;   Skips upload if byte count is 0 or exceeds NGN_RAM_BUFFER_SIZE (2048).
 ;
 ; Input:
 ;   HL = Current ZX0 stream pointer
@@ -106,21 +111,54 @@ NGN_BACKGROUND_CREATE_ZX0:
     ex de, hl                           ; HL = RAM end, DE = next ZX0 stream
     pop bc                              ; BC = VRAM destination address
     push de                             ; Preserve next ZX0 stream pointer
-    push bc                             ; Preserve VRAM destination address
 
     ld de, NGN_RAM_BUFFER
     or a
     sbc hl, de                          ; HL = uncompressed byte count
-    ld b, h
-    ld c, l                             ; BC = byte count for LDIRVM
+    ld a, h
+    or l
+    jr z, @@SKIP_UPLOAD                 ; Guard against empty stream (count = 0)
 
-    pop de                              ; DE = VRAM destination address
+    ; Post-decompression guard: skip upload if count > NGN_RAM_BUFFER_SIZE (2048)
+    ld d, h
+    ld e, l                             ; DE = byte count
+    ld hl, NGN_RAM_BUFFER_SIZE          ; HL = max buffer size (2048)
+    or a                                ; Clear CF
+    sbc hl, de                          ; CF = 1 if count > 2048
+    jr c, @@SKIP_UPLOAD
+
+    ; BC = VRAM destination, DE = byte count (1..2048)
+    di
+    ld a, c
+    out [NGN_PORT_VDP_CTRL], a          ; Set VRAM address LSB
     ld a, b
-    or c
-    jr z, @@SKIP_UPLOAD                 ; Guard against empty stream (BC = 0)
+    and $3F
+    or $40                              ; Select VRAM write command
+    out [NGN_PORT_VDP_CTRL], a          ; Set VRAM address MSB
 
-    ld hl, NGN_RAM_BUFFER               ; HL = RAM source address
-    call LDIRVM                         ; BIOS $005C: transfer RAM -> VRAM
+    ld hl, NGN_RAM_BUFFER               ; RAM source (also gives VDP settle time)
+    ld c, NGN_PORT_VDP_DATA             ; VDP data port ($98)
+
+    ; Upload full 256-byte chunks via OTIR (safe under DISSCR blanking)
+    ld a, d                             ; A = number of full 256-byte blocks
+    or a
+    jr z, @@UPLOAD_TAIL
+    ld b, 0                             ; B = 0 means 256 bytes for OTIR
+    @@UPLOAD_PAGES:
+        otir
+        dec a
+        jr nz, @@UPLOAD_PAGES
+
+    ; Upload remaining 1..255 bytes
+    @@UPLOAD_TAIL:
+    ld a, e
+    or a
+    jr z, @@UPLOAD_DONE
+    ld b, a
+    otir
+
+    @@UPLOAD_DONE:
+    ei
 
     @@SKIP_UPLOAD:
     pop hl                              ; HL = next ZX0 stream pointer

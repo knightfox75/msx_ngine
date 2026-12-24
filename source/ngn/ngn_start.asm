@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.2
+;   Version 1.0.3
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -21,8 +21,8 @@
 ; ------------------------------------------------------------------------------
 ; Purpose:
 ;   Initializes the N'gine runtime library:
-;     1. Waits for floppy motor spin-down interrupts on BASIC/disk/tape builds
-;        (skipped on ROM builds for instant boot).
+;     1. Waits for floppy motor spin-down interrupts on BASIC binary builds
+;        (skipped on ROM and cassette builds for instant boot).
 ;     2. Clears keyboard, joystick, sprite shadow RAM, and hook state flags.
 ;     3. Seeds the PRNG with startup hardware entropy (R register + JIFFY).
 ;     4. Installs the non-destructive H.TIMI VSYNC hook.
@@ -45,7 +45,7 @@
 
 NGN_START:
 
-    IF (OUTPUT_FORMAT != OUTPUT_FORMAT_ROM)
+    IF (OUTPUT_FORMAT == 1)             ; 1 = BASIC binary (.BIN), no root symbol dependency
         ; Wait for floppy drive motor spin-down after BASIC BLOAD/RUN
         call NGN_WAIT_FOR_START_UP_INTERRUPTS
     ENDIF
@@ -104,7 +104,7 @@ NGN_START:
     ld b, NGN_SPRITE_MAX_COUNT           ; 32 sprite slots
     xor a
     @@INIT_SPRITES:
-        ld [hl], $E0                    ; +0: Y = $E0 (off-screen, matches NGN_SPRITE_HIDE)
+        ld [hl], NGN_SPRITE_OFFSCREEN_Y ; +0: Off-screen Y (matches NGN_SPRITE_HIDE)
         inc hl
         ld [hl], a                      ; +1: X = 0
         inc hl

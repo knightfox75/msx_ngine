@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.2
+;   Version 1.0.3
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -44,25 +44,25 @@
 NGN_SPRITE_MODE_8x8:
     ld a, [NGN_VDPR1]
     and $FC                             ; Clear SI (bit 1) and MAG (bit 0) -> xxxxxx00b
-    jr UPDATE_SPRITE_VDP
+    jr NGN_SPRITE_INTERNAL_SET_R1
 
 NGN_SPRITE_MODE_8x8_D:
     ld a, [NGN_VDPR1]
     and $FC
     or $01                              ; 8x8 magnified -> xxxxxx01b
-    jr UPDATE_SPRITE_VDP
+    jr NGN_SPRITE_INTERNAL_SET_R1
 
 NGN_SPRITE_MODE_16x16:
     ld a, [NGN_VDPR1]
     and $FC
     or $02                              ; 16x16 normal -> xxxxxx10b
-    jr UPDATE_SPRITE_VDP
+    jr NGN_SPRITE_INTERNAL_SET_R1
 
 NGN_SPRITE_MODE_16x16_D:
     ld a, [NGN_VDPR1]
     or $03                              ; 16x16 magnified -> xxxxxx11b
 
-UPDATE_SPRITE_VDP:
+NGN_SPRITE_INTERNAL_SET_R1:
     di
     ld b, a                             ; B = new VDP Register 1 byte
     ld c, $01                           ; C = VDP Register 1 index
@@ -92,6 +92,9 @@ UPDATE_SPRITE_VDP:
 ; Notes:
 ;   - Must be called in a graphic mode (SCREEN 1, 2, or 3); BIOS CLRSPR is a
 ;     no-op while the VDP is in SCREEN 0.
+;   - BIOS CLRSPR also clears NGN_SPRTBL ($3800) pattern data to zero and sets
+;     all sprite Y coordinates to 209 ($D1) (unlike NGN_SPRITE_HIDE, which uses
+;     NGN_SPRITE_OFFSCREEN_Y = $E0). Call before loading sprite patterns.
 ; ------------------------------------------------------------------------------
 
 NGN_SPRITE_RESET:
@@ -124,10 +127,26 @@ NGN_SPRITE_RESET:
 
 NGN_SPRITE_UPDATE:
 
-    ld hl, NGN_SPRITE_00                ; RAM shadow source
-    ld bc, NGN_SPRITE_MAX_COUNT * 4     ; 128 bytes (32 sprites x 4 bytes)
+    di
     ld de, NGN_SPRATR                   ; VRAM destination ($1B00)
-    jp LDIRVM                           ; BIOS $005C: RAM -> VRAM & return
+    ld a, e
+    out [NGN_PORT_VDP_CTRL], a          ; Set VRAM address LSB
+    ld a, d
+    and $3F
+    or $40                              ; Select VRAM write command
+    out [NGN_PORT_VDP_CTRL], a          ; Set VRAM address MSB
+
+    ld hl, NGN_SPRITE_00                ; RAM shadow source (also gives VDP settle time)
+    ld c, NGN_PORT_VDP_DATA             ; VDP data port ($98)
+    ld b, NGN_SPRITE_MAX_COUNT * 4      ; 128 bytes (32 sprites x 4 bytes)
+
+    ; ~36 real T-states/byte (incl. MSX1 M1 waits) -> safe even outside VBLANK
+    @@WRITE_LOOP:
+        outi                            ; Write [HL] to ($98), HL++, B--
+        nop                             ; TMS9918A VRAM write recovery margin
+        jr nz, @@WRITE_LOOP
+    ei
+    ret
 
 
 
@@ -171,11 +190,28 @@ NGN_SPRITE_LOAD_DATA_ZX0:
     ld b, h
     ld c, l                             ; BC = byte count
 
-    pop de                              ; DE = VRAM destination
+    pop de                              ; DE = VRAM destination ($3800-$3FFF)
     ld a, b
     or c
     ret z                               ; Guard against empty stream (BC = 0)
 
+    ; Clamp upload length so DE + BC never exceeds $4000 (avoids 16KB VRAM wrap)
+    ld hl, $4000
+    or a
+    sbc hl, de                          ; HL = remaining bytes before $4000
+    ret c                               ; DE > $4000 (defensive exit)
+    ld a, h
+    or l
+    ret z                               ; DE == $4000 (no space left)
+
+    push hl                             ; Save remaining space ($4000 - DE)
+    sbc hl, bc                          ; Compare remaining space vs BC (CF=0 from OR L)
+    pop hl
+    jr nc, @@LEN_OK                     ; Remaining >= BC: keep BC as-is
+    ld b, h                             ; Clamp BC to ($4000 - DE)
+    ld c, l
+
+    @@LEN_OK:
     ld hl, NGN_RAM_BUFFER
     jp LDIRVM                           ; BIOS $005C: RAM -> VRAM & return
 
@@ -395,7 +431,7 @@ NGN_SPRITE_COLOR:
 
 NGN_SPRITE_HIDE:
 
-    ld [hl], $E0                        ; Off-screen Y (avoids $D0 terminator side effect)
+    ld [hl], NGN_SPRITE_OFFSCREEN_Y     ; Off-screen Y (avoids $D0 terminator side effect)
     ret
 
 

@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.2
+;   Version 1.0.3
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -64,7 +64,8 @@
 ;   AF
 ;
 ; Notes:
-;   - When writing to Register 7, ensure Bit 7 = 1 and Bit 6 = 0 (mask $BF/$80).
+;   - Masks register index to 0-15 and automatically enforces Bit 7 = 1 /
+;     Bit 6 = 0 when writing to Register 7 (Port B output, Port A input).
 ;   - Leaves interrupts enabled (EI).
 ; ------------------------------------------------------------------------------
 
@@ -72,8 +73,15 @@ NGN_PSG_COMMAND:
 
     di
     ld a, b
+    and $0F                             ; Clamp register index to valid PSG range (0-15)
     out [NGN_PORT_PSG_ADDR], a          ; Select PSG register
-    ld a, c
+    cp 7                                ; Register 7 controls PSG I/O port direction
+    ld a, c                             ; Preserves Z flag from CP 7
+    jr nz, @@WRITE_DATA
+    and $BF                             ; Enforce Bit 6 = 0 (Port A as input)
+    or $80                              ; Enforce Bit 7 = 1 (Port B as output)
+
+    @@WRITE_DATA:
     out [NGN_PORT_PSG_WRITE], a         ; Write data byte
     ei
     ret

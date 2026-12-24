@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.2
+;   Version 1.0.3
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -58,16 +58,16 @@ NGN_KEYBOARD_READ:
         and $F0                         ; Preserve bits 4-7 (motor, CAPS LED, click)
         or b                            ; Select row 0-10 in bits 0-3
         out [NGN_PORT_PPI_CTRL], a
+        ld c, 8                         ; 8 keys per row (also adds PPI settling time)
         in a, [NGN_PORT_PPI_KBD_IN]     ; Read PPI Port B ($A9), active-low bits 0-7
         ei
 
-        ld e, a                         ; E = raw row byte
         cp $FF                          ; Any key pressed in this row?
-        jr z, @@SCAN_ROW_BITS
+        jr z, @@EMPTY_ROW_LOOP
+
+        ld e, a                         ; E = raw row byte
         ld d, $FF                       ; Mark NGN_KEY_ANY as active
 
-        @@SCAN_ROW_BITS:
-        ld c, 8                         ; 8 keys per row
         @@BIT_LOOP:
             rrc e                       ; Shift bit 0 into Carry (0 = pressed, 1 = released)
             jr nc, @@KEY_HELD
@@ -98,7 +98,27 @@ NGN_KEYBOARD_READ:
             inc hl                      ; Advance to next key variable
             dec c
             jr nz, @@BIT_LOOP
+        jr @@NEXT_ROW
 
+        ; Fast-path for rows with no active keys (still clears HELD/RELEASED states)
+        @@EMPTY_ROW_LOOP:
+            ld a, [hl]
+            or a                        ; Already NGN_INPUT_IDLE ($00)?
+            jr z, @@EMPTY_NEXT
+            and NGN_KEY_STATE_LAST
+            jr z, @@EMPTY_IDLE
+            ld [hl], NGN_INPUT_RELEASED ; Transitioned held -> released (0100b)
+            jr @@EMPTY_NEXT
+
+            @@EMPTY_IDLE:
+            ld [hl], NGN_INPUT_IDLE     ; Transitioned released -> idle (0000b)
+
+            @@EMPTY_NEXT:
+            inc hl
+            dec c
+            jr nz, @@EMPTY_ROW_LOOP
+
+        @@NEXT_ROW:
         inc b                           ; Next keyboard row
         ld a, b
         cp NGN_KBD_ROWS                 ; Finished all 11 rows?

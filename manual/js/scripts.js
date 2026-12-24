@@ -1,7 +1,7 @@
 /* *****************************************************************************
  *
  *  N'gine for MSX (Z80 Assembly) — Documentation Interactivity & Z80 Renderer
- *  Version 1.0.2
+ *  Version 1.0.3
  *
  *  (C) 2027 Cesar Rincon "NightFox" | https://nightfoxandco.com
  *  Licensed under the MIT License

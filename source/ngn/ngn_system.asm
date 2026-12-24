@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.2
+;   Version 1.0.3
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -209,6 +209,7 @@ NGN_SYSTEM_WAIT_VSYNC:
     or a
     jr z, @@FALLBACK_HALT               ; Safe fallback if hook is disabled
 
+    di                                  ; Clear flag atomically before EI + HALT
     xor a
     ld [NGN_VSYNC_FLAG], a
     ei

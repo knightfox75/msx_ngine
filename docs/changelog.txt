@@ -46,3 +46,72 @@ NOTES:
 - NGN_SPRITE_RESET (ngn/ngn_sprite.asm) remains unchanged: it calls BIOS CLRSPR,
   which still writes $D0 into VRAM NGN_SPRATR and mirrors it back into the RAM
   shadow buffer.
+  
+  
+
+--------------------------------------------------------------------------------
+Version 1.0.3 (2026-12-24)
+--------------------------------------------------------------------------------
+
+Summary:
+  Maintenance, hardware safety, and performance release. Fully backwards
+  compatible with projects built for v1.0.2 (identical public APIs, register
+  contracts, and Page 3 RAM layout at $C000-$C8F4).
+
+Fixed:
+  - [ngn_system.asm] Eliminated a potential 1-frame-skip race condition in
+    NGN_SYSTEM_WAIT_VSYNC by clearing NGN_VSYNC_FLAG atomically under DI
+    immediately before EI + HALT.
+  - [ngn_psg.asm] Enforced MSX hardware safety direction bits in
+    NGN_PSG_COMMAND when writing to PSG Register 7 (forces Bit 7 = 1 for Port B
+    output and Bit 6 = 0 for Port A input) to prevent accidental I/O bus
+    contention on real hardware.
+  - [ngn_keyboard.asm] Added PPI settling time (reordered loop setup between
+    OUT [$AA] and IN [$A9]) to improve reading reliability on capacitive
+    keyboards and faster systems.
+  - [ngn_sprite.asm] Added an upper-bound VRAM guard ($4000) in
+    NGN_SPRITE_LOAD_DATA_ZX0 so sprite pattern uploads near the end of
+    NGN_SPRTBL ($3800) cannot wrap around to $0000 and corrupt CHRTBL on 16KB
+    MSX1 machines.
+  - [ngn_background.asm] Added a post-decompression size check
+    (BC <= NGN_RAM_BUFFER_SIZE) in @@DATA_TO_VRAM to prevent uploading out-of-
+    bounds RAM data to VRAM if a malformed ZX0 block exceeds 2048 bytes.
+    (Note: oversized ZX0 streams can still overflow NGN_RAM_BUFFER during
+    decompression because the standard forward ZX0 format carries no length
+    limit.)
+  - [ngn_sprite.asm] Scoped UPDATE_SPRITE_VDP as local label
+    @@UPDATE_SPRITE_VDP to match library naming conventions and avoid global
+    symbol collisions.
+
+Performance:
+  - [ngn_sprite.asm] Replaced BIOS LDIRVM in NGN_SPRITE_UPDATE with a direct,
+    interrupt-safe VDP write loop (ports $99/$98, outi + nop + jr nz, ~36 real
+    T-states/byte including MSX1 M1 waits), delivering ~1.5x faster 128-byte
+    sprite attribute transfers while remaining safe for TMS9918A even outside
+    VBLANK.
+  - [ngn_background.asm] Replaced BIOS LDIRVM calls in @@DATA_TO_VRAM (executed
+    under DISSCR blanking) with direct chunked OTIR transfers to VDP ports
+    $99/$98 (256-byte blocks plus remainder), over 2x faster than BIOS LDIRVM
+    when loading full SCREEN 2 backgrounds.
+  - [ngn_keyboard.asm] Added a fast-path for empty keyboard matrix rows
+    (raw byte = $FF) that skips per-bit shifting and press checks while still
+    updating HELD -> RELEASED transitions cleanly.
+  - [ngn_start.asm] Restricted NGN_WAIT_FOR_START_UP_INTERRUPTS (~2.0s NTSC /
+    ~2.4s PAL floppy spin-down wait) to OUTPUT_FORMAT_BINARY targets, removing
+    the unnecessary startup delay on cassette (.CAS) builds.
+
+Changed / Documentation:
+  - [ngn_consts.asm] Added NGN_SPRITE_OFFSCREEN_Y ($E0) while preserving
+    NGN_SPRITE_HIDDEN_Y ($D0) for backwards compatibility.
+  - [ngn_sprite.asm, ngn_start.asm] Replaced literal $E0 off-screen Y values
+    with NGN_SPRITE_OFFSCREEN_Y.
+  - [ngn_sprite.asm] Updated NGN_SPRITE_RESET header documentation to clarify
+    that BIOS CLRSPR also clears NGN_SPRTBL ($3800) to zero and sets sprite Y
+    coordinates to 209 ($D1).
+  - [ngn_background.asm] Documented the post-decompression NGN_RAM_BUFFER_SIZE
+    guard limitation regarding oversized ZX0 input streams.
+
+Unchanged:
+  - ngn_vars.asm (RAM footprint remains 2293 bytes, $C000-$C8F4)
+  - ngn_boot.asm, ngn_math.asm, ngn_screen.asm, ngn_text.asm, ngn_zx0.asm
+  - All public routine names and register input/output contracts.

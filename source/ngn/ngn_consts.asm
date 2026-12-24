@@ -1,7 +1,7 @@
 ;*******************************************************************************
 ;
 ;   N'gine for MSX (Z80 Assembly)
-;   Version 1.0.2
+;   Version 1.0.3
 ;
 ;   (C) 2027 Cesar Rincon "NightFox"
 ;   https://nightfoxandco.com
@@ -34,6 +34,7 @@ NGN_SPRTBL              .EQU    $3800   ; Sprite pattern generator table (2048 b
 ; Sprite System Constants
 NGN_SPRITE_MAX_COUNT    .EQU    32      ; Hardware sprite limit
 NGN_SPRITE_HIDDEN_Y     .EQU    $D0     ; Y coordinate that hides sprites (MSX1 / SCREEN 1-3)
+NGN_SPRITE_OFFSCREEN_Y  .EQU    $E0     ; Off-screen Y without terminating subsequent sprites
 
 ; Default Text / Screen Colors (BIOS RAM)
 NGN_COLOR_ADDR          .EQU    $F3E9   ; FORCLR ($F3E9), BAKCLR ($F3EA), BDRCLR ($F3EB)
